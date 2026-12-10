@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>planning_scene_manager</name>
+  <version>0.0.0</version>
+  <description>Planning scene (object meshes, octomap, static obstacles) and grasp collision check for MoveIt</description>
+  <maintainer email="aletarsi@isir.upmc.fr">aletarsi</maintainer>
+  <license>EUPL-1.2</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Workspace packages -->
+  <depend>planning_interfaces</depend>
+  <depend>motion_interfaces</depend>
+  <depend>motion_planner</depend>
+
+  <!-- ROS core -->
+  <depend>rclcpp</depend>
+  <depend>rclpy</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>shape_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>backward_ros</depend>
+  <exec_depend>rosidl_default_runtime</exec_depend>
+
+  <!-- MoveIt -->
+  <depend>moveit_core</depend>
+  <depend>moveit_msgs</depend>
+  <depend>moveit_ros_planning</depend>
+  <depend>moveit_ros_planning_interface</depend>
+  <depend>moveit_visual_tools</depend>
+
+  <!-- Point clouds, octomap, meshes, config -->
+  <depend>pcl_conversions</depend>
+  <depend>libpcl-all-dev</depend>
+  <depend>octomap</depend>
+  <depend>octomap_msgs</depend>
+  <depend>assimp</depend>
+  <depend>eigen</depend>
+  <depend>yaml-cpp</depend>
+
+  <!-- Python modules -->
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

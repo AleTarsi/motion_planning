@@ -1,0 +1,4 @@
+# Request to plan a path to a pose and optionally execute it directly only one should be set to true
+geometry_msgs/TransformStamped tf_stamped
+---
+bool success

@@ -1,0 +1,1 @@
+moveit_msgs/RobotTrajectory[] trajectory_list # list of RobotTrajectory

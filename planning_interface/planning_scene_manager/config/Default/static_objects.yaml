@@ -1,0 +1,8 @@
+# Static obstacles added to the MoveIt planning scene.
+# Poses are expressed in the workspace frame defined in workspace.yaml.
+objects:
+- id: table                         # Object ID in the MoveIt scene
+  type: 1                           # [1: Box, 2: Sphere, 3: Cylinder, 4: Cone] (only boxes are supported)
+  dimensions: [0.76, 0.55, 0.05]    # Box size in meters [x, y, z]
+  position: [0.345, 0.135, 0.025]   # Box center in meters [x, y, z]: near edge at x=0.165 in base_link (in front of the robot), clear of the robot base
+  orientation: [1.0, 0.0, 0.0, 0.0] # Quaternion [w, x, y, z] (optional, default identity)

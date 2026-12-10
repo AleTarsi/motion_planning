@@ -1,0 +1,22 @@
+# Motion planner configuration for Pilz and OMPL planners
+
+# Kinematic parameters: robot_abstract.launch.py overrides them from its robot_id / end_effector_id / base_frame
+# (<robot_id>_arm, <robot_id>_hand, <end_effector_id>), so they always match the robot SRDF loaded by move_group
+planning_group: "fer_arm"
+hand_planning_group: "fer_hand"
+base_frame: "base_link"
+end_effector_link: "franka_hand"
+
+# Planning pipeline
+# OMPL -> solver_id: "RRTkConfigDefault"
+# Pilz -> solver_id: "PTP"
+planning_time: 0.1
+num_planning_attempts: 20
+
+# Tolerances
+xyz_tolerance: 0.0005
+rpy_tolerance: 0.01
+
+# Scaling factors
+velocity_scaling_factor: 0.2
+acceleration_scaling_factor: 0.2

@@ -1,0 +1,6 @@
+# Request
+string[] joint_names     # Names of the joints to set targets for
+float64[] joint_values   # Target values for each joint (in radians for revolute joints)
+---
+# Response
+bool success             # Whether the motion planning was successful

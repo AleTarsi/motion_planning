@@ -1,0 +1,6 @@
+# Request to plan a path to one of the provided poses
+# The service will try each pose in sequence until one succeeds
+geometry_msgs/TransformStamped[] tfs_stamped
+---
+bool success
+moveit_msgs/RobotTrajectory[]     trajectories       # planned trajectories

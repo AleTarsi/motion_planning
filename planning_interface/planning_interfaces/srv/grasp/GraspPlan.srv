@@ -1,0 +1,7 @@
+# Ranked grasps for the requested objects, from their QD grasp archives.
+string[]                            labels      # object labels: one <label>.jsonl archive each
+geometry_msgs/TransformStamped[]    w_h_objs    # object poses, one per label; grasps are returned in the same frame
+---
+bool                                success     # true if at least one grasp is returned
+string                              message     # what went wrong when objects were skipped or no grasp was returned
+Grasp[]                             grasps      # best first

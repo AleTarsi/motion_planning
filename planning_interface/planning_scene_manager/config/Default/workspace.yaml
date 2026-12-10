@@ -1,0 +1,8 @@
+# Pose of the workspace (table) frame in the robot base frame (base_link): 4x4 homogeneous matrix.
+# Static obstacles (static_objects.yaml) are expressed in this frame.
+base_H_workspace: [
+  [1.0, 0.0, 0.0, 0.2],
+  [0.0, 1.0, 0.0, 0.0],
+  [0.0, 0.0, 1.0, 0.0],
+  [0.0, 0.0, 0.0, 1.0]
+]

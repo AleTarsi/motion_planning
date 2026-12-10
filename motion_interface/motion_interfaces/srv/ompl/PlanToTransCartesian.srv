@@ -1,0 +1,8 @@
+# Request
+geometry_msgs/TransformStamped tf_stamped  # The translation to move along (x, y, z) in the base frame
+string frame_id  # The frame in which the axis is defined
+float64 success_ratio  #Ratio of the trajectory done to consider success
+bool disable_collision  # Whether to disable collision in the planning scene
+---
+# Response
+bool success  # Whether the motion planning was successful

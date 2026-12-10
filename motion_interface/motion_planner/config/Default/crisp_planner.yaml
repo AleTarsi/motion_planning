@@ -1,0 +1,52 @@
+crisp_planner:
+  verbose:
+    type: bool
+    default_value: true
+    description: "Enable verbose logging"
+  
+  controller_timeout:
+    type: double
+    default_value: 1.0
+    description: "Timeout for controller used in switching controllers and checking target pose validity in seconds"
+
+  translation_thresh:
+    type: double
+    default_value: 0.2
+    description: "Translation threshold in m, above which the robot is considered to be too far from the target pose"
+  
+  rotation_thresh:
+    type: double
+    default_value: 0.5
+    description: "Rotation threshold in rad, above which the robot is considered to be too far from the target pose"
+
+  timestamp_thresh:
+    type: double
+    default_value: 0.1
+    description: "Maximum allowed age of the current pose message in seconds"
+
+  sleep_before_end:
+    type: int
+    default_value: 500000000  # 0.5 seconds
+    description: "Additional sleep time in nanoseconds before ending the trajectory execution"
+
+  Kp_z_comp:
+    type: double
+    default_value: 60.0
+    description: "Proportional gain of the wrench controller for z axis compensation"
+
+  Ki_z_comp:
+    type: double
+    default_value: 130.0
+    description: "Integral gain of the wrench controller for z axis compensation"
+
+  max_z_wrench:
+    type: double
+    default_value: 15.0
+    description: "Maximum absolute value for each component of the target wrench"
+
+  pose_reached_thresh:
+    type: double
+    default_value: 0.01
+    description: "Threshold in meters to consider that the end-effector has reached the target pose"
+
+  

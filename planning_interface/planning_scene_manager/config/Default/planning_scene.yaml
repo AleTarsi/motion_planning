@@ -1,0 +1,10 @@
+## Collision checking parameters
+verbose: False # Verbose output
+debug: False # Debug mode
+timeout_IK: 0.001 # Timeout for IK solver in seconds
+
+# Pre-grasp pose: grasp pose moved by this offset along the end-effector z axis (meters)
+approach_offset: -0.075
+
+## Planning Scene Monitor parameters
+octomap_resolution: 0.001 # meters

@@ -1,0 +1,4 @@
+moveit_msgs/RobotTrajectory[]     trajectories         # planned trajectories
+---
+bool                              success              # success condition
+string                            return_code          # return code for the 

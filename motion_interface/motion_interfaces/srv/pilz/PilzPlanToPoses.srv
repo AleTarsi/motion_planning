@@ -1,0 +1,8 @@
+geometry_msgs/TransformStamped[]  target_poses       # target_poses in world frame
+moveit_msgs/RobotState            start_state        # specify eventual start pose (empty: current position)
+string                            planner_id         # Planner ID to use: ["PTP", "LIN", "CIRC"]
+bool                              execute            # execute the trajectory
+---
+string                            return_code        # return code from the planner node
+moveit_msgs/RobotTrajectory[]     trajectories       # planned trajectories
+std_msgs/Float64MultiArray        motion_durations   # vector with the duration of each planned motion sequence

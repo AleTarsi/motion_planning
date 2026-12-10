@@ -1,0 +1,46 @@
+# Parameters of the grasp planner node: how grasps are scored and selected
+# (generate_parameter_library definition, compiled into the node).
+# The defaults below are the node's configuration: edit and rebuild to change them.
+# Override at startup with --ros-args -p (or a launch file), or at runtime, e.g.
+#   ros2 param set /grasp_planner max_grasps 20
+# The end effector (end_effector_id, ee_depth) is not configured here: the launch file
+# reads it from the setup's config/<setup_name>/motion_planning.yaml (launch/grasp_planner.launch.py).
+grasp_planner:
+  # ----------------grasps_metrics-----------------------------
+  # Weights of the terms summed into each grasp's score (see GraspPlanner::get_score)
+  grasps_metrics:
+    top_grasp:
+      type: double
+      default_value: 10.0
+      description: "Weight of the top-grasp bonus (gripper approaching from above)"
+    yaw_distance:
+      type: double
+      default_value: 5.0
+      description: "Weight of the bonus for gripper yaw close to preferred_yaw"
+    qd_confidence:
+      type: double
+      default_value: 25.0
+      description: "Weight of the QD archive score of the grasp"
+  preferred_yaw:
+    type: double
+    default_value: 0.7853981633974483
+    description: "Gripper yaw in the world frame [rad] that gets the full yaw_distance bonus"
+
+  # ----------------selection----------------------------------
+  grasp_thresh:
+    type: double
+    default_value: 0.0
+    description: "Minimum QD archive score for a grasp to be considered"
+    validation:
+      bounds<>: [0.0, 1.0]
+  max_grasps:
+    type: int
+    default_value: 0
+    description: "Maximum number of grasps returned, best first (0 = all)"
+    validation:
+      gt_eq<>: [0]
+
+  verbose:
+    type: bool
+    default_value: false
+    description: "Log per-object grasp counts"

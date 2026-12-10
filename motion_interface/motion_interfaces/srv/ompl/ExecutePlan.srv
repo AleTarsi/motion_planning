@@ -1,0 +1,5 @@
+# Request
+bool sync_execute
+---
+# Response
+bool success

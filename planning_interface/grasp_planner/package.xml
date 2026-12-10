@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>grasp_planner</name>
+  <version>0.0.0</version>
+  <description>
+    Grasp planning service: loads the QD grasp archives of the requested
+    objects, scores every grasp (top grasp, yaw and QD archive score) and
+    returns them ranked, best first, in the frame of each object pose.
+  </description>
+  <maintainer email="aletarsi@isir.upmc.fr">aletarsi</maintainer>
+  <license>EUPL-1.2</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>planning_interfaces</depend>
+  <depend>generate_parameter_library</depend>
+  <depend>backward_ros</depend>
+  <build_depend>eigen</build_depend>
+  <build_depend>nlohmann-json-dev</build_depend>
+
+  <!-- scripts/grasp_plan_client.py -->
+  <exec_depend>rclpy</exec_depend>
+
+  <!-- launch/grasp_planner.launch.py -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

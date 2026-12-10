@@ -1,0 +1,11 @@
+diameter: 0.0002045164
+centroid: [2.9452619714333206e-08, -2.5853023109444444e-06, 
+    3.5558373162558776e-05]
+num_vertices: 4295
+num_faces: 8326
+size_x: 6.304466000000001e-05
+size_y: 0.0002045164
+size_z: 0.00013824566
+symmetries:
+  discrete: []
+  continuous: []

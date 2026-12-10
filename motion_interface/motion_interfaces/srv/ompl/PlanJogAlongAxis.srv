@@ -1,0 +1,9 @@
+# Request
+float64[3] axis  # The axis to move along (x, y, z) in the base frame
+float64 distance  # The distance to travel along the axis
+float64 speed_scaling_factor
+bool disable_collision  # Wether to disable collision in the planning scene
+
+---
+# Response
+bool success  # Whether the motion planning was successful

@@ -1,0 +1,9 @@
+# Replaces the objects and the octomap of the planning scene.
+# Empty labels: no objects. Empty pointcloud: no octomap.
+geometry_msgs/TransformStamped[]    w_h_objs        # object poses, one per label, in their header.frame_id (base_link if empty)
+string[]                            labels          # object labels: mesh <OBJ_DATA_DIR>/models/<label>/<label>[_collision].obj
+std_msgs/Float32MultiArray          scores          # pose scores (not used)
+sensor_msgs/PointCloud2             pointcloud      # point cloud for the octomap, in its header.frame_id (base_link if empty)
+---
+bool                                success         # true if every object was added
+string                              message         # objects that were skipped, and why

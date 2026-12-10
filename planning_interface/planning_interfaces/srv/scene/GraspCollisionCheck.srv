@@ -1,0 +1,9 @@
+geometry_msgs/TransformStamped[]    w_h_ee                      # Candidate end-effector poses, best first, in base_link
+sensor_msgs/JointState[]            q_fingers_pregrasp          # Pre-grasp finger joint positions, one per pose: set for the collision check
+std_msgs/Float32                    time_budget                 # Seconds to search for valid poses (negative: no limit)
+std_msgs/Int32                      max_grasp_poses             # Stop after this many valid poses (0 or negative: no limit)
+---
+bool                                success                     # At least one valid pose was found
+string                              message                     # Why no pose was found, or why the search stopped early
+std_msgs/Int32[]                    idxs                        # Indexes of the valid poses in w_h_ee
+RobotTrajectories[]                 trajectories                # Per valid pose, 2 trajectories: current state -> pre-grasp pose (PTP), pre-grasp -> grasp pose (LIN)

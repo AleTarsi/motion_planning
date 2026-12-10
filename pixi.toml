@@ -1,0 +1,70 @@
+[workspace]
+name = "motion_planning"
+description = "ROS 2 Humble motion/grasp planning packages"
+channels = ["robostack-humble", "conda-forge"]
+platforms = ["linux-64"]
+
+[activation]
+# Environment variables (SETUP_NAME, project paths, ROS settings) for every
+# pixi run / pixi shell
+scripts = ["env.sh"]
+
+[dependencies]
+python = "3.11.*"
+numpy = "1.26.*"
+pyyaml = "*"
+# Humble rosidl generators break with empy 4; setuptools>=80 breaks colcon python installs
+empy = "==3.3.4"
+setuptools = "79.*"
+
+# Build tools
+compilers = "*"
+# robostack Humble headers miss <cstdint> includes that GCC 15 no longer pulls in
+gcc = "14.*"
+gxx = "14.*"
+cmake = "*"
+ninja = "*"
+make = "*"
+pkg-config = "*"
+colcon-common-extensions = "*"
+
+# ROS 2 Humble
+ros-humble-ros-base = "*"
+ros-humble-rmw-cyclonedds-cpp = "*"
+# >=0.5 puts generated headers under include/<pkg>/ (what the code includes) and
+# pulls the newer robostack _13 builds; the solver otherwise picks old _7 builds
+ros-humble-generate-parameter-library = ">=0.5"
+ros-humble-backward-ros = "*"
+ros-humble-moveit = "*"
+ros-humble-moveit-visual-tools = "*"
+ros-humble-rviz-visual-tools = "*"
+ros-humble-controller-manager-msgs = "*"
+ros-humble-cv-bridge = "*"
+ros-humble-pcl-conversions = "*"
+ros-humble-pcl-msgs = "*"
+ros-humble-octomap = "*"
+ros-humble-octomap-msgs = "*"
+ros-humble-tf2-geometry-msgs = "*"
+
+# Native libraries
+eigen = "*"
+pcl = "*"
+assimp = "*"
+nlohmann_json = "*"
+yaml-cpp = "*"
+libopencv = "*"
+libboost-devel = "*"
+scipy = ">=1.14"
+
+# Object models (assets/object_data/models/utils.py, task add_object): meshes, symmetries, URDF
+trimesh = "*"
+"ruamel.yaml" = "*"
+
+[pypi-dependencies]
+# Convex decomposition of the object meshes (add_object): not on conda-forge
+coacd = "*"
+
+[tasks]
+add_object = { cmd = "python assets/object_data/models/utils.py", description = "Prepare object models in $OBJ_DATA_DIR/models/<name>/: pixi run add_object <name> [<name> ...]" }
+build = { cmd = "colcon build --symlink-install --cmake-args -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON", description = "Build all packages with colcon" }
+clean = { cmd = "rm -rf build install log", description = "Remove colcon build artifacts" }

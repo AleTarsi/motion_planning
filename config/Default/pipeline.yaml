@@ -1,0 +1,15 @@
+# Setup "Default" of motion_planning (Franka hand), selected by SETUP_NAME (env.sh, default "Default").
+# Same structure as grasping_pipeline/config/<SETUP_NAME>/pipeline.yaml (its robot section): used when this
+# repository runs on its own. Inside grasping_pipeline, its config/<SETUP_NAME>/pipeline.yaml is read instead.
+# Read by grasp_planner.launch.py: end_effector_id selects the hand in config/end_effectors.yaml (finger_joints,
+# ee_depth) and the grasp archives <QD_ARCHIVES_DIR>/<end_effector_id>/.
+
+# Robot
+robot_id: "fer"                 # ["fer", "fr3"]
+end_effector_id: "franka_hand"  # a key of config/end_effectors.yaml: ["franka_hand", "UMI_gripper", "wonik_allegro_hand"]
+camera_id: "rs_d435i"
+base_frame: "base_link"
+
+# Default MoveIt planning pipeline of move_group: "ompl" or "pilz_industrial_motion_planner".
+# The grasp pipeline approaches with Pilz plans, which need pilz_industrial_motion_planner.
+default_planner: "pilz_industrial_motion_planner"
