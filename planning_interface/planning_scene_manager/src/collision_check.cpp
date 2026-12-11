@@ -18,7 +18,6 @@ const rclcpp::Logger LOG = rclcpp::get_logger("collision_check_node");
 
 using Clock = std::chrono::steady_clock;
 constexpr std::chrono::seconds MOTION_PLAN_TIMEOUT{30};
-const std::string GRASP_MARKER_NS = "valid_grasps";
 
 // Pose moved by `distance` along its own z axis (the approach axis of the end effector)
 geometry_msgs::msg::Pose shifted_along_z(const geometry_msgs::msg::Pose &pose, const double distance)
@@ -43,24 +42,6 @@ moveit::core::RobotState final_state(const moveit::core::RobotState &from, const
     return state;
 }
 
-// Gripper mesh at the end-effector pose, for RViz
-visualization_msgs::msg::Marker gripper_marker(const geometry_msgs::msg::TransformStamped &w_h_ee, const int id)
-{
-    visualization_msgs::msg::Marker marker;
-    marker.header.frame_id = w_h_ee.header.frame_id.empty() ? "base_link" : w_h_ee.header.frame_id;
-    marker.ns = GRASP_MARKER_NS;
-    marker.id = id;
-    marker.type = visualization_msgs::msg::Marker::MESH_RESOURCE;
-    marker.mesh_resource = "file://" + planning_scene_manager::utils::robot_model_dir() + "panda_hand/panda_hand.stl";
-    marker.action = visualization_msgs::msg::Marker::ADD;
-    marker.pose = planning_scene_manager::utils::tf_stamped_to_pose_msg(w_h_ee);
-    marker.scale.x = marker.scale.y = marker.scale.z = 1.0;
-    marker.color.r = 0.2f;
-    marker.color.g = 0.8f;
-    marker.color.b = 0.2f;
-    marker.color.a = 0.6f;
-    return marker;
-}
 } // namespace
 
 CollisionCheck::CollisionCheck(const rclcpp::NodeOptions &options)
@@ -85,7 +66,6 @@ CollisionCheck::CollisionCheck(const rclcpp::NodeOptions &options)
 
     state_pub_ = create_publisher<moveit_msgs::msg::DisplayRobotState>("collision_check/robot_state", 10);
     contacts_pub_ = create_publisher<visualization_msgs::msg::MarkerArray>("collision_check/contacts", 10);
-    grasps_pub_ = create_publisher<visualization_msgs::msg::MarkerArray>("collision_check/valid_grasps", 10);
 }
 
 void CollisionCheck::init(std::shared_ptr<PlanningSceneMonitor> scene_node)
@@ -143,15 +123,6 @@ void CollisionCheck::handle_request(const std::shared_ptr<GraspCollisionCheck::R
         return scene->getCurrentState();
     }();
 
-    visualization_msgs::msg::MarkerArray valid_markers;
-    if (settings_.verbose)
-    {
-        visualization_msgs::msg::Marker clear;
-        clear.ns = GRASP_MARKER_NS;
-        clear.action = visualization_msgs::msg::Marker::DELETEALL;
-        valid_markers.markers.push_back(clear);
-    }
-
     std::array<size_t, static_cast<size_t>(Verdict::Count)> tally{};
     size_t n_evaluated = 0;
     bool out_of_time = false;
@@ -177,15 +148,10 @@ void CollisionCheck::handle_request(const std::shared_ptr<GraspCollisionCheck::R
         response->idxs.push_back(valid_idx);
         response->trajectories.push_back(plan);
         planning_scene_manager::utils::draw_traj_tool_path(plan.trajectory_list, visual_tools_, tool_link_, arm_group_);
-        if (settings_.verbose)
-            valid_markers.markers.push_back(gripper_marker(request->w_h_ee[idx], static_cast<int>(idx)));
 
         if (wanted > 0 && response->idxs.size() >= static_cast<size_t>(wanted))
             break;
     }
-
-    if (settings_.verbose)
-        grasps_pub_->publish(valid_markers);
 
     // Result and explanation
     response->success = !response->idxs.empty();
@@ -226,19 +192,16 @@ CollisionCheck::Verdict CollisionCheck::evaluate_candidate(const geometry_msgs::
     if (!at_grasp.setFromIK(arm_group_, grasp, settings_.ik_timeout))
         return Verdict::NoIK;
 
-    // 2. Static collisions in that configuration
+    // 2. Static collisions in that configuration; the state at the grasp is always shown
     collision_detection::CollisionResult contacts;
-    if (in_collision(at_grasp, contacts))
+    const bool collides = in_collision(at_grasp, contacts);
+    show_state(at_grasp, collides ? &contacts : nullptr);
+    if (collides)
     {
         if (settings_.debug)
-        {
-            show_state(at_grasp, &contacts);
             visual_tools_->prompt("Collision at this grasp: press 'next' in RViz to continue.");
-        }
         return Verdict::InCollision;
     }
-    if (settings_.verbose)
-        show_state(at_grasp);
 
     // 3. Current arm state -> pre-grasp (PTP), then pre-grasp -> grasp (LIN), fingers at the pre-grasp opening
     const auto to_pre_grasp = plan_motion(shifted_along_z(grasp, settings_.approach_offset), pregrasp_start, "PTP");
@@ -330,7 +293,8 @@ void CollisionCheck::show_state(const moveit::core::RobotState &state, const col
     moveit::core::robotStateToRobotStateMsg(state, display.state);
     state_pub_->publish(display);
 
-    if (contacts == nullptr || contacts->contacts.empty())
+    // Contacts are only computed in verbose (or debug) mode, see in_collision
+    if (!(settings_.verbose || settings_.debug) || contacts == nullptr || contacts->contacts.empty())
         return;
 
     visualization_msgs::msg::MarkerArray markers;

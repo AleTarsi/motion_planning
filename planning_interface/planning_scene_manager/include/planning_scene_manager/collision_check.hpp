@@ -63,7 +63,7 @@ private:
     // Sets the named finger joints (mimic joints follow their master). False if a name is unknown.
     bool apply_fingers(const sensor_msgs::msg::JointState &fingers, moveit::core::RobotState &state) const;
 
-    // Collision check against the current scene; fills contacts when verbose.
+    // Collision check against the current scene; fills contacts when verbose or debug.
     bool in_collision(const moveit::core::RobotState &state, collision_detection::CollisionResult &result) const;
 
     // One Pilz motion (PTP or LIN) from `from` to `goal`, planned by the motion service.
@@ -71,7 +71,7 @@ private:
                                                                 const moveit::core::RobotState &from,
                                                                 const std::string &motion_type);
 
-    // RViz: robot state, and contact points if any
+    // RViz: robot state (always), and contact points if any (verbose/debug)
     void show_state(const moveit::core::RobotState &state,
                     const collision_detection::CollisionResult *contacts = nullptr);
 
@@ -92,7 +92,6 @@ private:
     rclcpp::Client<motion_interfaces::srv::PilzPlanToPoses>::SharedPtr motion_planner_;
     rclcpp::Publisher<moveit_msgs::msg::DisplayRobotState>::SharedPtr state_pub_;
     rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr contacts_pub_;
-    rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr grasps_pub_;
 };
 
 #endif // PLANNING_SCENE_MANAGER_COLLISION_CHECK_HPP
