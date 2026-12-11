@@ -134,7 +134,8 @@ void CollisionCheck::handle_request(const std::shared_ptr<GraspCollisionCheck::R
     RCLCPP_INFO(LOG, "Collision check of %ld grasp candidates (time budget %.2f s, up to %d valid).", n_candidates,
                 budget, wanted);
 
-    // Every trajectory starts from the robot's current state, once the latest scene update is in
+    // Every trajectory starts from the robot's current arm state, once the latest scene update is in; the fingers
+    // are set per candidate to its pre-grasp configuration (evaluate_candidate)
     if (!scene_node_->wait_for_scene())
         RCLCPP_WARN(LOG, "The last scene update is not confirmed yet: checking against the current scene.");
     moveit::core::RobotState start_state = [this] {
@@ -214,12 +215,16 @@ CollisionCheck::Verdict CollisionCheck::evaluate_candidate(const geometry_msgs::
 {
     const geometry_msgs::msg::Pose grasp = planning_scene_manager::utils::tf_stamped_to_pose_msg(w_h_ee);
 
+    // 0. Fingers at the pre-grasp configuration: the collision check and both motions use it
+    // (GraspPipeline opens the gripper in prepare(), but the scene may not show it yet)
+    moveit::core::RobotState pregrasp_start = start_state;
+    if (!apply_fingers(fingers, pregrasp_start))
+        return Verdict::BadFingers;
+
     // 1. Arm at the grasp, fingers at the pre-grasp opening
-    moveit::core::RobotState at_grasp = start_state;
+    moveit::core::RobotState at_grasp = pregrasp_start;
     if (!at_grasp.setFromIK(arm_group_, grasp, settings_.ik_timeout))
         return Verdict::NoIK;
-    if (!apply_fingers(fingers, at_grasp))
-        return Verdict::BadFingers;
 
     // 2. Static collisions in that configuration
     collision_detection::CollisionResult contacts;
@@ -235,11 +240,11 @@ CollisionCheck::Verdict CollisionCheck::evaluate_candidate(const geometry_msgs::
     if (settings_.verbose)
         show_state(at_grasp);
 
-    // 3. Current state -> pre-grasp (PTP), then pre-grasp -> grasp (LIN)
-    const auto to_pre_grasp = plan_motion(shifted_along_z(grasp, settings_.approach_offset), start_state, "PTP");
+    // 3. Current arm state -> pre-grasp (PTP), then pre-grasp -> grasp (LIN), fingers at the pre-grasp opening
+    const auto to_pre_grasp = plan_motion(shifted_along_z(grasp, settings_.approach_offset), pregrasp_start, "PTP");
     if (!to_pre_grasp)
         return Verdict::NoPlan;
-    const auto to_grasp = plan_motion(grasp, final_state(start_state, *to_pre_grasp), "LIN");
+    const auto to_grasp = plan_motion(grasp, final_state(pregrasp_start, *to_pre_grasp), "LIN");
     if (!to_grasp)
         return Verdict::NoPlan;
 
