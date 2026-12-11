@@ -14,6 +14,8 @@
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 
+#include <Eigen/Core>
+
 #include <array>
 #include <optional>
 #include <string>
@@ -48,16 +50,21 @@ private:
         bool verbose = false;
         bool debug = false;         // pause on each collision (RViz remote control)
         double ik_timeout = 0.0;    // seconds
-        double approach_offset = 0.0; // pre-grasp: grasp pose moved along the end-effector z axis [m]
+        double approach_offset = 0.0; // pre-grasp: grasp pose moved along approach_axis by this distance [m]
+        // Unit vector, in the end-effector frame, toward the object (ROS parameter approach_axis, from
+        // config/end_effectors.yaml): +z for parallel grippers, the palm normal for the Allegro hand
+        Eigen::Vector3d approach_axis = Eigen::Vector3d::UnitZ();
     };
 
     void handle_request(const std::shared_ptr<GraspCollisionCheck::Request> request,
                         std::shared_ptr<GraspCollisionCheck::Response> response);
 
-    // IK + fingers + collision check at the grasp, then the 2 trajectories from start_state.
+    // IK + fingers + collision check at the grasp, then the 2 trajectories: PTP from travel_state (fingers in
+    // their prepared state) to the pre-grasp pose, then LIN to the grasp with the fingers at `fingers`.
     Verdict evaluate_candidate(const geometry_msgs::msg::TransformStamped &w_h_ee,
                                const sensor_msgs::msg::JointState &fingers,
                                const moveit::core::RobotState &start_state,
+                               const std::optional<moveit::core::RobotState> &travel_state,
                                planning_interfaces::msg::RobotTrajectories &plan);
 
     // Sets the named finger joints (mimic joints follow their master). False if a name is unknown.

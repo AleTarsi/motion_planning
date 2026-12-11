@@ -19,11 +19,12 @@ const rclcpp::Logger LOG = rclcpp::get_logger("collision_check_node");
 using Clock = std::chrono::steady_clock;
 constexpr std::chrono::seconds MOTION_PLAN_TIMEOUT{30};
 
-// Pose moved by `distance` along its own z axis (the approach axis of the end effector)
-geometry_msgs::msg::Pose shifted_along_z(const geometry_msgs::msg::Pose &pose, const double distance)
+// Pose moved by `distance` along `axis`, a unit vector in its own frame (the approach axis of the end effector)
+geometry_msgs::msg::Pose shifted_along(const geometry_msgs::msg::Pose &pose, const Eigen::Vector3d &axis,
+                                       const double distance)
 {
     const Eigen::Quaterniond q(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
-    const Eigen::Vector3d shift = q * (distance * Eigen::Vector3d::UnitZ());
+    const Eigen::Vector3d shift = q * (distance * axis);
     geometry_msgs::msg::Pose shifted = pose;
     shifted.position.x += shift.x();
     shifted.position.y += shift.y();
@@ -52,6 +53,14 @@ CollisionCheck::CollisionCheck(const rclcpp::NodeOptions &options)
     settings_.debug = config["debug"].as<bool>();
     settings_.ik_timeout = config["timeout_IK"].as<double>();
     settings_.approach_offset = config["approach_offset"].as<double>();
+
+    // Approach axis of the end effector (robot_abstract.launch.py, from config/end_effectors.yaml): +z by default
+    const std::vector<double> axis = get_parameter_or("approach_axis", std::vector<double>{0.0, 0.0, 1.0});
+    if (axis.size() != 3 || Eigen::Vector3d(axis[0], axis[1], axis[2]).norm() < 1e-6)
+        throw std::invalid_argument("approach_axis must be a non-zero vector of 3 values");
+    settings_.approach_axis = Eigen::Vector3d(axis[0], axis[1], axis[2]).normalized();
+    RCLCPP_INFO(LOG, "Approach axis in the end-effector frame: [%.2f, %.2f, %.2f]", settings_.approach_axis.x(),
+                settings_.approach_axis.y(), settings_.approach_axis.z());
 
     service_ = create_service<GraspCollisionCheck>(
         "grasp_collision_check_service",
@@ -123,6 +132,20 @@ void CollisionCheck::handle_request(const std::shared_ptr<GraspCollisionCheck::R
         return scene->getCurrentState();
     }();
 
+    // Fingers during the PTP to the pre-grasp pose: the gripper's prepared state, the same for every candidate
+    // (GraspPipeline moves the fingers to the pre-grasp configuration only once the arm is at the pre-grasp pose)
+    std::optional<moveit::core::RobotState> travel_state;
+    if (!request->q_fingers_prepare.name.empty())
+    {
+        travel_state = start_state;
+        if (!apply_fingers(request->q_fingers_prepare, *travel_state))
+        {
+            response->message = "Invalid q_fingers_prepare.";
+            RCLCPP_ERROR_STREAM(LOG, response->message);
+            return;
+        }
+    }
+
     std::array<size_t, static_cast<size_t>(Verdict::Count)> tally{};
     size_t n_evaluated = 0;
     bool out_of_time = false;
@@ -135,7 +158,8 @@ void CollisionCheck::handle_request(const std::shared_ptr<GraspCollisionCheck::R
         }
 
         planning_interfaces::msg::RobotTrajectories plan;
-        const Verdict verdict = evaluate_candidate(request->w_h_ee[idx], request->q_fingers_pregrasp[idx], start_state, plan);
+        const Verdict verdict = evaluate_candidate(request->w_h_ee[idx], request->q_fingers_pregrasp[idx], start_state,
+                                                   travel_state, plan);
         ++n_evaluated;
         ++tally[static_cast<size_t>(verdict)];
         if (settings_.verbose)
@@ -177,12 +201,12 @@ void CollisionCheck::handle_request(const std::shared_ptr<GraspCollisionCheck::R
 CollisionCheck::Verdict CollisionCheck::evaluate_candidate(const geometry_msgs::msg::TransformStamped &w_h_ee,
                                                            const sensor_msgs::msg::JointState &fingers,
                                                            const moveit::core::RobotState &start_state,
+                                                           const std::optional<moveit::core::RobotState> &travel_state,
                                                            planning_interfaces::msg::RobotTrajectories &plan)
 {
     const geometry_msgs::msg::Pose grasp = planning_scene_manager::utils::tf_stamped_to_pose_msg(w_h_ee);
 
-    // 0. Fingers at the pre-grasp configuration: the collision check and both motions use it
-    // (GraspPipeline opens the gripper in prepare(), but the scene may not show it yet)
+    // 0. Fingers at the pre-grasp configuration: the collision check at the grasp and the LIN approach use it
     moveit::core::RobotState pregrasp_start = start_state;
     if (!apply_fingers(fingers, pregrasp_start))
         return Verdict::BadFingers;
@@ -203,8 +227,10 @@ CollisionCheck::Verdict CollisionCheck::evaluate_candidate(const geometry_msgs::
         return Verdict::InCollision;
     }
 
-    // 3. Current arm state -> pre-grasp (PTP), then pre-grasp -> grasp (LIN), fingers at the pre-grasp opening
-    const auto to_pre_grasp = plan_motion(shifted_along_z(grasp, settings_.approach_offset), pregrasp_start, "PTP");
+    // 3. Current arm state -> pre-grasp (PTP), fingers in their prepared state (the pre-grasp opening if none is
+    // given); then pre-grasp -> grasp (LIN), fingers at the pre-grasp opening
+    const auto to_pre_grasp = plan_motion(shifted_along(grasp, settings_.approach_axis, settings_.approach_offset),
+                                          travel_state ? *travel_state : pregrasp_start, "PTP");
     if (!to_pre_grasp)
         return Verdict::NoPlan;
     const auto to_grasp = plan_motion(grasp, final_state(pregrasp_start, *to_pre_grasp), "LIN");

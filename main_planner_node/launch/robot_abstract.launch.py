@@ -33,6 +33,11 @@ def launch_setup(context, *args, **kwargs):
                                       use_fake_hardware)
     
     motion_planner_config = get_motion_planner_config()
+    # Collision check: direction of the end effector toward the object (config/end_effectors.yaml), +z if not given
+    pipeline_config = load_pipeline_config()
+    approach_axis = [0.0, 0.0, 1.0]
+    if pipeline_config.get("end_effector_id") == end_effector_id:
+        approach_axis = pipeline_config.get("approach_axis", approach_axis)
     # Names of the robot SRDF (robot.srdf.xacro of robot_interface): derived from the launched robot, so they
     # always match move_group instead of being repeated in motion_planner_config.yaml
     motion_planner_config.update({
@@ -49,7 +54,7 @@ def launch_setup(context, *args, **kwargs):
         parameters=[
             moveit_config.to_dict(),
             motion_planner_config,
-            {"use_crisp": use_crisp},
+            {"use_crisp": use_crisp, "approach_axis": [float(v) for v in approach_axis]},
         ],
         prefix="gdb -ex run --args" if debug else None,
     )

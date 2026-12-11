@@ -1,5 +1,6 @@
 geometry_msgs/TransformStamped[]    w_h_ee                      # Candidate end-effector poses, best first, in base_link
-sensor_msgs/JointState[]            q_fingers_pregrasp          # Pre-grasp finger joint positions, one per pose: set for the collision check
+sensor_msgs/JointState[]            q_fingers_pregrasp          # Pre-grasp finger joint positions, one per pose: at the grasp and during the LIN approach
+sensor_msgs/JointState              q_fingers_prepare           # Finger joint positions during the PTP to the pre-grasp pose (the gripper's prepared state); empty: the pre-grasp fingers
 std_msgs/Float32                    time_budget                 # Seconds to search for valid poses (negative: no limit)
 std_msgs/Int32                      max_grasp_poses             # Stop after this many valid poses (0 or negative: no limit)
 ---
