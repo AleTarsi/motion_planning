@@ -41,7 +41,7 @@ Prerequisites: `move_group` running with the Pilz sequence capability
 | `crisp_planner.yaml` | CRISP parameters (read at build time: rebuild after a change) |
 | `planning_scene.yaml` | `verbose`, `debug`, `timeout_IK`, `approach_offset` (pre-grasp distance along the end-effector z axis), `octomap_resolution` |
 | `static_objects.yaml` | Fixed obstacles (boxes), added at startup |
-| `workspace.yaml` | `base_H_workspace`: pose of the workspaceq frame. |
+| `workspace.yaml` | `base_H_workspace`: pose of the workspace frame. |
 
 ### Services
 
