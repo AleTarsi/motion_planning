@@ -1,7 +1,8 @@
 # motion_planning
 
-Motion planning module for commanding a robot through Python service calls. It abstracts different planners (MoveIt
-with OMPL and Pilz, and CRISP) behind one interface, `RobotAbstract` (`motion_interface/motion_planner/`), manages the
+Motion planning module for commanding a robot in MoveIt2 through high-level Python service calls. The code base allows to include collision meshes in the planning scene and its main purpose is to extract collision-free trajectories for grasping.
+
+It abstracts different planners (MoveIt with OMPL and Pilz, and CRISP) behind one interface, `RobotAbstract`, manages the
 planning scene, and generates collision-free trajectories. ROS 2 Humble workspace, managed with [pixi](https://pixi.sh).
 
 ## Build
@@ -17,13 +18,6 @@ pixi shell
 source install/setup.bash
 ```
 
-## Objects
-
-Object models live in `$OBJ_DATA_DIR/models/<name>/` (default `assets/object_data/models/`) and their grasps in
-`$QD_ARCHIVES_DIR/<end_effector_id>/<name>.jsonl` (default `assets/qd_archives/`). To add an object, put its mesh in
-`assets/object_data/models/<name>/<name>.<stl|ply|obj>` and run `pixi run add_object <name>`: see
-[assets/object_data/models/README.md](assets/object_data/models/README.md).
-
 ## Planning scene, collision check and motion services
 
 These services run together in one process, `main_planner_node`: they share MoveIt's planning scene monitor.
@@ -33,7 +27,6 @@ These services run together in one process, `main_planner_node`: they share Move
 ```bash
 ros2 launch main_planner_node robot_abstract.launch.py                   # Pilz + OMPL + scene + collision check
 ros2 launch main_planner_node robot_abstract.launch.py use_crisp:=true   # also CRISP (needs the ros2_control controller manager)
-ros2 launch main_planner_node robot_abstract.launch.py debug:=true       # run under gdb
 ```
 
 Prerequisites: `move_group` running with the Pilz sequence capability
@@ -44,18 +37,18 @@ Prerequisites: `move_group` running with the Pilz sequence capability
 
 | File | Content |
 |---|---|
-| `motion_interface/motion_planner/config/<SETUP_NAME>/motion_planner_config.yaml` | Planning group, end-effector link, planning time, tolerances, `velocity_scaling_factor` (used by every Pilz motion) |
-| `motion_interface/motion_planner/config/<SETUP_NAME>/crisp_planner.yaml` | CRISP parameters (read at build time: rebuild after a change) |
-| `planning_interface/planning_scene_manager/config/<SETUP_NAME>/planning_scene.yaml` | `verbose`, `debug`, `timeout_IK`, `approach_offset` (pre-grasp distance along the end-effector z axis), `octomap_resolution` |
-| `planning_interface/planning_scene_manager/config/<SETUP_NAME>/static_objects.yaml` | Fixed obstacles (boxes), added at startup |
-| `planning_interface/planning_scene_manager/config/<SETUP_NAME>/workspace.yaml` | `base_H_workspace`: pose of the frame of `static_objects.yaml` in `base_link` |
+| `motion_planner_config.yaml` | Planning group, end-effector link, planning time, tolerances, `velocity_scaling_factor` (used by every Pilz motion) |
+| `crisp_planner.yaml` | CRISP parameters (read at build time: rebuild after a change) |
+| `planning_scene.yaml` | `verbose`, `debug`, `timeout_IK`, `approach_offset` (pre-grasp distance along the end-effector z axis), `octomap_resolution` |
+| `static_objects.yaml` | Fixed obstacles (boxes), added at startup |
+| `workspace.yaml` | `base_H_workspace`: pose of the workspaceq frame. |
 
 ### Services
 
 | Service | Type | What it does |
 |---|---|---|
 | `/update_planning_scene` | `planning_interfaces/srv/SceneUpdate` | Replaces the objects and the octomap of the planning scene |
-| `/grasp_collision_check_service` | `planning_interfaces/srv/GraspCollisionCheck` | Finds collision-free grasps and plans their approach |
+| `/grasp_collision_check_service` | `planning_interfaces/srv/GraspCollisionCheck` | Finds collision-free grasp trajectories and plans their approach |
 | `/motion_planning/pilz/plan_to_poses` | `motion_interfaces/srv/PilzPlanToPoses` | Plans (and optionally executes) a Pilz motion through target poses |
 | `/motion_planning/pilz/execute` | `motion_interfaces/srv/PilzExecutePlan` | Executes trajectories, stops at the first failure |
 | `/motion_planning/ompl/plan_to_pose` | `motion_interfaces/srv/PlanToPose` | OMPL plan to a pose |
